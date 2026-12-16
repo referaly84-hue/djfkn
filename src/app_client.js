@@ -3724,6 +3724,7 @@ function drawChrome() {
     ['#/', 'Главная', '🏠', 'main', true],
     ['#/table/' + navComp, 'Таблицы', '🏆', 'main', true],
     ['#/fixtures/' + navComp, 'Расписание', '📅', 'main', true],
+    ['#/guide', '📘 Новичкам', '📘', 'main', true],
   ];
   // Вкладка жеребьевки появляется у пользователей только когда админ запускает трансляцию
   if (isAdmin || isDrawLive) {
@@ -3754,7 +3755,7 @@ function drawChrome() {
   const curSeg = cur.split('/')[1];
   const isActiveLink = (h) => {
     const hSeg = h.split('/')[1];
-    return !!((curSeg === hSeg || (hSeg === 'leaders' && (curSeg === 'fair-play' || curSeg === 'peoples-rating'))) && (h !== '#/' || cur === '#/' || cur === '#'));
+    return !!((curSeg === hSeg || (hSeg === 'leaders' && (curSeg === 'fair-play' || curSeg === 'peoples-rating')) || (hSeg === 'guide' && curSeg === 'regulations')) && (h !== '#/' || cur === '#/' || cur === '#'));
   };
 
   const navEl = $('#nav');
@@ -3951,7 +3952,7 @@ function route() {
   }
   const [, rawPage, rawA, rawB, rawC] = (location.hash || '#/').split('?')[0].split('/');
   const hashQuery = new URLSearchParams((location.hash || '').split('?')[1] || '');
-  const R = { '': pgHome, undefined: pgHome, 'preview-recovery': () => { if (typeof window.__RPL_SHOW_BOOT_RECOVERY__ === 'function') window.__RPL_SHOW_BOOT_RECOVERY__('Превышено время ожидания ответа от сервера.', { preview: true }); }, table: pgTable, fixtures: pgFixtures, tournaments: async (app, a) => (await ensureCamps()).renderPublicTournamentsPage(app, a, { api, act, e, fmtD, teamLogo, teamName, toast, getTeams: () => S.st?.teams || [], isAdmin: () => S.me?.role === 'admin' }), match: pgMatch, draw: pgDraw, leaders: (app, a, b) => pgLeaders(app, a, b), transfers: pgTransfers, 'fair-play': (app) => pgLeaders(app, 'fairplay'), predictions: async (app) => (await ensureExt()).renderPredictionsPage(app), awards: async (app) => (await ensureFanAwards()).renderFanAwardsPage(app, { api, e, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }), wrapped: async (app) => (await ensureAnalytics()).renderWrappedPage(app, { api, e, fmtD, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }, rawA === 'team' && rawB ? { teamId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'tg' && rawB ? { tgId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'period' && rawB ? { period: decodeURIComponent(rawB), year: rawC ? decodeURIComponent(rawC) : undefined, teamId: hashQuery.get('team') || undefined } : undefined), tv: async (app) => (await ensureMatchTv()).renderMatchTvPage(app), national: pgNational, stadiums: async (app, a) => (await ensureStadiums()).renderStadiumsPage(app, a), 'peoples-rating': (app) => pgLeaders(app, 'peoples'), weather: (app, a, b) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } return pgWeather(app, a, b); }, regulations: pgHome, club: pgClub, admin: pgAdmin, login: pgLogin, team: pgTeamStats };
+  const R = { '': pgHome, undefined: pgHome, 'preview-recovery': () => { if (typeof window.__RPL_SHOW_BOOT_RECOVERY__ === 'function') window.__RPL_SHOW_BOOT_RECOVERY__('Превышено время ожидания ответа от сервера.', { preview: true }); }, table: pgTable, fixtures: pgFixtures, guide: async (app, a) => (await ensureGuide()).renderGuidePage(app, { e, S, teamName, compName, getClubTid: () => CLUB_TID }, a), tournaments: async (app, a) => (await ensureCamps()).renderPublicTournamentsPage(app, a, { api, act, e, fmtD, teamLogo, teamName, toast, getTeams: () => S.st?.teams || [], isAdmin: () => S.me?.role === 'admin' }), match: pgMatch, draw: pgDraw, leaders: (app, a, b) => pgLeaders(app, a, b), transfers: pgTransfers, 'fair-play': (app) => pgLeaders(app, 'fairplay'), predictions: async (app) => (await ensureExt()).renderPredictionsPage(app), awards: async (app) => (await ensureFanAwards()).renderFanAwardsPage(app, { api, e, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }), wrapped: async (app) => (await ensureAnalytics()).renderWrappedPage(app, { api, e, fmtD, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }, rawA === 'team' && rawB ? { teamId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'tg' && rawB ? { tgId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'period' && rawB ? { period: decodeURIComponent(rawB), year: rawC ? decodeURIComponent(rawC) : undefined, teamId: hashQuery.get('team') || undefined } : undefined), tv: async (app) => (await ensureMatchTv()).renderMatchTvPage(app), national: pgNational, stadiums: async (app, a) => (await ensureStadiums()).renderStadiumsPage(app, a), 'peoples-rating': (app) => pgLeaders(app, 'peoples'), weather: (app, a, b) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } return pgWeather(app, a, b); }, regulations: async (app) => (await ensureGuide()).renderGuidePage(app, { e, S, teamName, compName, getClubTid: () => CLUB_TID }, 'leagues'), club: pgClub, admin: pgAdmin, login: pgLogin, team: pgTeamStats };
   Promise.resolve((R[rawPage] || pgHome)(app, a, b)).catch(x => {
     if (rSeq === ROUTE_SEQ && app && app.isConnected) {
       app.innerHTML = `<div class="panel warn">${e(x.message)}</div>`;
@@ -4216,7 +4217,19 @@ async function pgLogin(app) {
   foot.style.cssText = 'text-align:center;margin:16px 0 0;font-size:12px';
 
   card.append(head, lbl, inp, btn, foot);
-  wrap.appendChild(card);
+  const guideCard = document.createElement('div');
+  guideCard.className = 'login-guide-card';
+  guideCard.innerHTML = `
+    <div style="font-weight:700;font-size:14px;color:var(--deep)">Впервые в симуляторе и нет кода клуба?</div>
+    <div class="small muted" style="line-height:1.45">
+      Вы можете играть как болельщик и прогнозист без кода: делать прогнозы на тур, голосовать в «Симпатиях» и смотреть LIVE-матчи. А если вы уже получили клуб — откройте инструкцию по первым шагам и дедлайнам.
+    </div>
+    <div class="row" style="gap:8px;margin-top:4px;flex-wrap:wrap">
+      <a href="#/guide" class="btn alt sm">📘 Инструкция для новичков</a>
+      <a href="#/predictions" class="btn alt sm">🎯 Прогноз на тур</a>
+    </div>
+  `;
+  wrap.append(card, guideCard);
   app.appendChild(wrap);
 
   const resetBtn = card.querySelector('#login_reset_btn');
@@ -4503,6 +4516,7 @@ async function pgHome(app) {
   const tableLogoUrl = compLogo(resolvedTableComp) || '/logos/leagues/rpl.svg';
 
   app.innerHTML = `<h1>Сезон ${e(S.st?.season || '2026/27')}</h1>
+  <div id="home_welcome_slot"></div>
 
   ${live.length ? `<div class="panel"><h3><span class="live-dot"></span>Сейчас идут</h3>${live.map(f => fxRow(f, true)).join('')}</div>` : ''}
   <div class="grid g2">
@@ -4520,6 +4534,17 @@ async function pgHome(app) {
       <p class="small" style="margin-top:12px"><a href="#/table/${e(resolvedTableComp)}">Все турнирные таблицы с эмблемами лиг →</a></p>
     </div>
   </div>`;
+
+  const welcomeSlot = app.querySelector('#home_welcome_slot');
+  if (welcomeSlot) {
+    ensureGuide()
+      .then(mod => {
+        if (rSeq === ROUTE_SEQ && welcomeSlot.isConnected) {
+          mod.renderHomeWelcomeBanner(welcomeSlot, { e, S, teamName, compName, getClubTid: () => CLUB_TID });
+        }
+      })
+      .catch(() => {});
+  }
 }
 
 function renderCompTabs(curComp, prefix = 'table') {
@@ -20889,6 +20914,7 @@ async function pgAdmin(app) {
 
           <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
             <span class="small muted" style="align-self:center">Шаблон:</span>
+            <button type="button" class="btn alt sm" data-bm-tpl="welcome">📘 Новичку</button>
             <button type="button" class="btn alt sm" data-bm-tpl="lineup">⏰ О составе</button>
             <button type="button" class="btn alt sm" data-bm-tpl="news">📢 Важная новость</button>
             <button type="button" class="btn alt sm" data-bm-tpl="round">⚽ Старт тура</button>
@@ -21113,6 +21139,7 @@ async function pgAdmin(app) {
       btn.onclick = () => {
         const t = btn.dataset.bmTpl;
         const tplMap = {
+          welcome: '👋 <b>Добро пожаловать в Вирт РПЛ и Кубок России!</b>\n\n<b>1. Можно играть сразу (без кода):</b>\n• Делайте прогнозы в «Прогноз на тур» за VLF Coins и очки\n• Голосуйте в «Симпатиях» и смотрите LIVE-трансляции и «Матч ТВ»\n• Профиль подтягивается из Telegram автоматически\n\n<b>2. Если вы получили код клуба (XXXX-XXXX):</b>\n• Введите код во вкладке «Войти» → откроется «Мой клуб»\n• ✈️ Логистика выезда закрывается <b>за 60 минут</b> до начала гостевого матча (МСК)\n• ⚽ Состав и тактика закрываются <b>за 10 минут</b> до старта (обязательно 11 игроков и вратарь, иначе ТП 0:3)\n\n📘 Подробная памятка всегда открыта в приложении во вкладке <b>«Новичкам»</b>!',
           lineup: '⏰ <b>Напоминание о составе!</b>\nНе забудьте подать состав и тактику своего клуба на ближайший матч на сайте лиги.',
           news: '📢 <b>Важное объявление администрации</b>\n',
           round: '⚽ <b>Новый тур уже открыт!</b>\nПроверьте расписание матчей и подготовьте команду к игре.'
@@ -30237,6 +30264,18 @@ function ensureStability() {
     const check = () => {
       if (window.__RPL_STABILITY__) return resolve(window.__RPL_STABILITY__);
       if (Date.now() - started > 10000) return reject(new Error('Модуль стабильности не загрузился'));
+      setTimeout(check, 20);
+    };
+    check();
+  });
+}
+function ensureGuide() {
+  if (window.__RPL_GUIDE__) return Promise.resolve(window.__RPL_GUIDE__);
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      if (window.__RPL_GUIDE__) return resolve(window.__RPL_GUIDE__);
+      if (Date.now() - started > 10000) return reject(new Error('Модуль инструкции не загрузился'));
       setTimeout(check, 20);
     };
     check();
