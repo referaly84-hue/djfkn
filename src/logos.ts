@@ -175,11 +175,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "фк банка": "/logos/banka.png",
   "чисто питер": "/logos/chisto-piter.png",
   "эгриси": "/logos/egrisi.webp",
-  "армавир": "/logos/armavir.png",
-  "кубань холдинг": "/logos/kuban-holding.png",
-  "знамя труда": "/logos/znamya-truda.png",
-  "тосно": "/logos/tosno.png",
-  "элиста": "/logos/elista.svg",
 
   // Сборные и зарубежные клубы
   "сборная россии u21": "/logos/russia-u21.svg",
